@@ -1,0 +1,319 @@
+<!-- Barra superior para cambiar de rol durante la demostración -->
+<div class="demo-switcher">
+  <span><strong>Prototipo Escudo Interior</strong> · Selector de vista:</span>
+  <button [class.active]="rolActivo() === 'uniformado'" (click)="rolActivo.set('uniformado')">
+    1. Uniformado (Móvil)
+  </button>
+  <button [class.active]="rolActivo() === 'apoyo'" (click)="rolActivo.set('apoyo')">
+    2. Par de Apoyo / Psicólogo DISAN
+  </button>
+  <button [class.active]="rolActivo() === 'mando'" (click)="rolActivo.set('mando')">
+    3. Mando Institucional (Tablero)
+  </button>
+</div>
+
+<!-- =========================================================
+     VISTA 1: UNIFORMADO (SIMULADOR MÓVIL)
+     ========================================================= -->
+@if (rolActivo() === 'uniformado') {
+  <div class="mobile-wrapper">
+    <div class="phone-frame">
+      <div class="privacy-top-bar">
+        CONFIDENCIALIDAD · Código anónimo activo · Ley 1581 de 2012
+      </div>
+
+      <header class="mobile-header">
+        <div class="brand">🛡️ Escudo Interior</div>
+        <button class="offline-pill" (click)="modoOffline.set(!modoOffline())">
+          {{ modoOffline() ? '📴 Sin conexión (Local)' : '🟢 En línea (Cifrado)' }}
+        </button>
+      </header>
+
+      <main class="mobile-body">
+        <!-- INICIO -->
+        @if (vistaUniformado() === 'inicio') {
+          <div class="card">
+            <h3>🚦 1. Autochequeo Semáforo</h3>
+            <p>Evalúa tu estado actual. Rápido: &lt; 3 minutos. Resultados inmediatos. Solo para tu orientación.</p>
+            <button class="btn-secondary full" (click)="reiniciarAutochequeo()">
+              Iniciar Autochequeo (RF-01)
+            </button>
+          </div>
+
+          <div class="card">
+            <h3>🎧 2. Cápsula de Autorregulación</h3>
+            <p>Audio guiado de 5 minutos. Disponible sin conexión.</p>
+            <button class="btn-secondary full" (click)="vistaUniformado.set('capsula')">
+              Escuchar Audio (RF-02)
+            </button>
+          </div>
+
+          <div class="card">
+            <h3>🤝 3. Solicitar Apoyo</h3>
+            <p>¿Necesitas acompañamiento? Contacto confidencial con Par o Psicología DISAN.</p>
+            <button class="btn-primary full" (click)="solicitudEnviada.set(false); vistaUniformado.set('apoyo')">
+              Solicitar Apoyo Ahora (RF-03)
+            </button>
+          </div>
+
+          <p class="footnote">
+            *Nota: Tus datos individuales son privados y no son visibles para el Mando.
+          </p>
+        }
+
+        <!-- AUTOCHEQUEO 5 ÍTEMS -->
+        @if (vistaUniformado() === 'autochequeo') {
+          <div class="card">
+            <div class="step-meta">Ítem {{ pasoActual() + 1 }} de 5 · Tiempo estimado &lt; 3 min</div>
+            <div class="progress-bar">
+              <div class="progress-fill" [style.width.%]="(pasoActual() + 1) * 20"></div>
+            </div>
+
+            <h4>{{ preguntas[pasoActual()] }}</h4>
+
+            <div class="options-group">
+              <button
+                class="option-btn"
+                [class.selected]="respuestas()[pasoActual()] === 0"
+                (click)="seleccionarRespuesta(0)">
+                Nada / Muy bajo
+              </button>
+              <button
+                class="option-btn"
+                [class.selected]="respuestas()[pasoActual()] === 1"
+                (click)="seleccionarRespuesta(1)">
+                Moderado
+              </button>
+              <button
+                class="option-btn"
+                [class.selected]="respuestas()[pasoActual()] === 2"
+                (click)="seleccionarRespuesta(2)">
+                Alto / Muy presente
+              </button>
+            </div>
+
+            <div class="nav-row">
+              <button class="btn-ghost" (click)="pasoActual() === 0 ? vistaUniformado.set('inicio') : anteriorPaso()">
+                {{ pasoActual() === 0 ? 'Cancelar' : 'Anterior' }}
+              </button>
+              <button class="btn-primary" (click)="siguientePaso()">
+                {{ pasoActual() === 4 ? 'Ver Resultado' : 'Siguiente' }}
+              </button>
+            </div>
+          </div>
+        }
+
+        <!-- RESULTADO SEMÁFORO -->
+        @if (vistaUniformado() === 'resultado') {
+          <div class="card result-card" [ngClass]="resultadoSemaforo().toLowerCase()">
+            <span class="badge-semaforo">Resultado inmediato</span>
+            <h3>Estado actual: {{ resultadoSemaforo() }}</h3>
+
+            @if (resultadoSemaforo() === 'Verde') {
+              <p>Tu registro indica un nivel estable en este momento. Mantén tus rutinas de cuidado y usa tus herramientas cuando lo necesites.</p>
+            }
+            @if (resultadoSemaforo() === 'Amarillo') {
+              <p>Se identifican señales de carga o tensión moderada. Una pausa breve de autorregulación puede ayudarte a recuperar el equilibrio.</p>
+            }
+            @if (resultadoSemaforo() === 'Rojo') {
+              <p>Tu resultado sugiere que conviene recibir acompañamiento cercano en este momento. Puedes activar apoyo ahora mismo.</p>
+              <button class="btn-danger full" (click)="solicitudEnviada.set(false); vistaUniformado.set('apoyo')">
+                Activar Apoyo Ahora (RF-03)
+              </button>
+            }
+
+            <button class="btn-secondary full mt-8" (click)="vistaUniformado.set('capsula')">
+              Escuchar Cápsula Guiada (5 min)
+            </button>
+            <button class="btn-ghost full mt-8" (click)="vistaUniformado.set('inicio')">
+              Volver al inicio
+            </button>
+          </div>
+        }
+
+        <!-- CÁPSULA OFFLINE 5 MIN -->
+        @if (vistaUniformado() === 'capsula') {
+          <div class="card">
+            <span class="tag-offline">Disponible sin conexión · RF-02</span>
+            <h3>Respiración y descarga mental</h3>
+            <p>Audio guiado paso a paso para reducir la activación física y mental en 5 minutos.</p>
+
+            <div class="player-box">
+              <div class="timer">{{ tiempoFormateado() }}</div>
+              <div class="player-controls">
+                <button class="btn-secondary" (click)="segundosRestantes.set(300)">Reiniciar</button>
+                <button class="btn-primary" (click)="toggleAudio()">
+                  {{ reproduciendo() ? '⏸ Pausar' : '▶ Reproducir' }}
+                </button>
+              </div>
+            </div>
+
+            <button class="btn-ghost full mt-8" (click)="vistaUniformado.set('inicio')">
+              Volver al inicio
+            </button>
+          </div>
+        }
+
+        <!-- ACTIVACIÓN DE APOYO -->
+        @if (vistaUniformado() === 'apoyo') {
+          <div class="card">
+            <h3>Solicitar apoyo confidencial</h3>
+
+            @if (!solicitudEnviada()) {
+              <p>Elige con quién deseas iniciar contacto:</p>
+              <div class="options-group">
+                <button
+                  class="option-btn"
+                  [class.selected]="canalApoyoSeleccionado() === 'Par de apoyo'"
+                  (click)="canalApoyoSeleccionado.set('Par de apoyo')">
+                  🤝 Par de apoyo (acompañamiento entre pares)
+                </button>
+                <button
+                  class="option-btn"
+                  [class.selected]="canalApoyoSeleccionado() === 'Psicología (DISAN)'"
+                  (click)="canalApoyoSeleccionado.set('Psicología (DISAN)')">
+                  🩺 Psicología (DISAN) (atención profesional)
+                </button>
+              </div>
+
+              <p class="footnote">
+                Al confirmar, se enviará una alerta cifrada con tu código anónimo. El Mando no accede a esta solicitud.
+              </p>
+
+              <button class="btn-primary full" (click)="confirmarApoyo()">
+                Confirmar solicitud de apoyo
+              </button>
+            } @else {
+              <div class="success-box">
+                <h4>✅ Solicitud registrada</h4>
+                <p>Tu alerta fue enviada a <strong>{{ canalApoyoSeleccionado() }}</strong>. Puedes revisar la recepción cambiando a la vista "Par de Apoyo / DISAN" en la barra superior.</p>
+              </div>
+            }
+
+            <button class="btn-ghost full mt-8" (click)="vistaUniformado.set('inicio')">
+              Volver al inicio
+            </button>
+          </div>
+        }
+      </main>
+    </div>
+  </div>
+}
+
+<!-- =========================================================
+     VISTA 2: PAR DE APOYO / PSICÓLOGO DISAN (WEB)
+     ========================================================= -->
+@if (rolActivo() === 'apoyo') {
+  <div class="web-shell">
+    <header class="web-topbar">
+      <div>🛡️ <strong>Escudo Interior</strong> - Gestión de Acompañamiento</div>
+      <div>👤 Psicólogo (DISAN) / Par de Apoyo</div>
+    </header>
+
+    <div class="security-banner">
+      ⚠️ ACCESO RESTRINGIDO - Información Cifrada - Ley 1581 de 2012 (Uso exclusivo para acompañamiento)
+    </div>
+
+    <div class="web-grid-two">
+      <!-- Lista de alertas -->
+      <section class="panel">
+        <h3>Bandeja de Alertas y Remisiones (RF-03)</h3>
+        @for (caso of casos(); track caso.id) {
+          <div
+            class="case-item"
+            [class.active]="caso.id === casoActivo().id"
+            (click)="casoSeleccionadoId.set(caso.id)">
+            <div class="case-row">
+              <strong>Caso: {{ caso.id }}</strong>
+              <span class="pill-red">{{ caso.tipo }}</span>
+            </div>
+            <div class="small-text">Fecha: {{ caso.fecha }}</div>
+            <div class="small-text">Estado: <strong>{{ caso.estado }}</strong></div>
+          </div>
+        }
+      </section>
+
+      <!-- Detalle del caso -->
+      <section class="panel">
+        <h3>Detalle del Caso Seleccionado: {{ casoActivo().id }}</h3>
+        <p><strong>Estado Actual:</strong> {{ casoActivo().estado }}</p>
+        <p><strong>Tipo de Activación:</strong> {{ casoActivo().tipo }}</p>
+        <p><strong>Datos de Contacto Operativo:</strong> {{ casoActivo().contactoOperativo }}</p>
+
+        <h4>Historial de Interacciones Confidenciales</h4>
+        <ul class="history-list">
+          @for (item of casoActivo().historial; track $index) {
+            <li>{{ item }}</li>
+          }
+        </ul>
+
+        <div class="follow-box">
+          <input
+            type="text"
+            [(ngModel)]="notaSeguimiento"
+            placeholder="Registrar nota de contacto o seguimiento..." />
+          <button class="btn-primary" (click)="registrarSeguimiento()">Actualizar Seguimiento</button>
+          <button class="btn-secondary" (click)="cerrarCasoActual()">Cerrar Caso</button>
+        </div>
+      </section>
+    </div>
+  </div>
+}
+
+<!-- =========================================================
+     VISTA 3: MANDO INSTITUCIONAL (TABLERO AGREGADO RF-04)
+     ========================================================= -->
+@if (rolActivo() === 'mando') {
+  <div class="web-shell">
+    <header class="web-topbar">
+      <div>🛡️ <strong>Escudo Interior</strong> - Tablero de Mando Estratégico</div>
+      <div>🎖️ Mando Institucional</div>
+    </header>
+
+    <div class="security-banner">
+      ⚠️ VISUALIZACIÓN DE DATOS AGREGADOS - CONFIDENCIALIDAD GARANTIZADA - Prohibido el acceso a respuestas individuales (RNF-01)
+    </div>
+
+    <div class="web-grid-two">
+      <!-- Distribución Semáforo -->
+      <section class="panel">
+        <h3>Distribución del Estado de Bienestar (Agregado)</h3>
+        <div class="stat-bars">
+          <div class="stat-row">
+            <span>🟢 Verde (Estable)</span>
+            <div class="bar-track"><div class="bar-fill green" style="width: 75%">75%</div></div>
+          </div>
+          <div class="stat-row">
+            <span>🟡 Amarillo (Tensión moderada)</span>
+            <div class="bar-track"><div class="bar-fill yellow" style="width: 18%">18%</div></div>
+          </div>
+          <div class="stat-row">
+            <span>🔴 Rojo (Requiere apoyo)</span>
+            <div class="bar-track"><div class="bar-fill red" style="width: 7%">7%</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Alertas por Unidad con regla < 10 casos -->
+      <section class="panel">
+        <h3>Alertas por Unidad Táctica (Regla RF-04: Mínimo 10 casos)</h3>
+        <p class="small-text">Las unidades con menos de 10 registros se enmascaran automáticamente para evitar reidentificación.</p>
+
+        @for (u of unidadesTacticas(); track u.nombre) {
+          <div class="unit-row">
+            <span class="unit-name">{{ u.nombre }}</span>
+            @if (u.casos >= 10) {
+              <div class="unit-bar" [style.width.%]="u.casos * 1.8">
+                {{ u.casos }} casos
+              </div>
+            } @else {
+              <div class="unit-masked">
+                🔒 Dato no disponible (&lt; 10 casos) - Criterio de Privacidad (RF-04)
+              </div>
+            }
+          </div>
+        }
+      </section>
+    </div>
+  </div>
+}
